@@ -3,6 +3,23 @@
 All notable changes to Eric_Krea2 are documented here. Format loosely based on
 [Keep a Changelog](https://keepachangelog.com/).
 
+## 1.8.0 - December 2026
+
+### Added
+- **Eric Krea2 Checkpoint Profile** node: per-checkpoint settings (general / realistic / illustration styles)
+  with measured shift-mu points by megapixels; user profiles in `checkpoint_profiles.json`, example in `defaults/`.
+- Civitai recipe lookup for the Save Profile dialog (`/eric_krea2/ckpt_civitai`, cached locally).
+- Sweep To Preset: new appended `target` and `profile_style` inputs to promote a cell into a checkpoint profile.
+- Override markers on Multistage Ultra V2 (`krea2_override_markers.js`; polls lightly, paused on hidden tabs).
+
+### Changed
+- Trigger join defaults to `period` (was `comma`) in the LoRA, LoRA Stack and Ultra V2 nodes; the prompt body
+  after the trigger is capitalised.
+- Sweep info txt lists each checkpoint, with blank lines before the LoRA list and Files.
+- Sweep contact-sheet `tile_px` default 768 -> 1024.
+- `data/lora_triggers.json` is no longer tracked: it is a local cache of the user's own LoRAs and is rebuilt
+  automatically.
+
 ## 1.7.0 - November 2026
 
 Versions 1.3 to 1.6 were documented only in the README's What's New, now

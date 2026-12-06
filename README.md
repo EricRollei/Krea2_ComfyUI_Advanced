@@ -69,7 +69,18 @@ No dependency on any other node pack.
   silently dropped the bottom rows of every Krea 2 image (the "bottom band"); model switches
   no longer leave the previous model resident in VRAM.
 
-## Latest changes (v1.7.0, November 2026)
+## Latest changes (v1.8.0, December 2026)
+
+- **New node: Eric Krea2 Checkpoint Profile** - wire it between the loader (or LoRA stack) and Ultra
+  to apply a checkpoint's own best settings (sampler, schedule, steps, shift mu by megapixels).
+  The Save Profile dialog can read declared settings from the checkpoint's Civitai page.
+- **Sweep To Preset can now save a winning cell as a checkpoint profile.**
+- **"<- profile" / "<- sweep" markers** on Multistage Ultra V2 show which values are overridden.
+- **Trigger phrases now end with a period** (it keeps the trigger from turning into a signature or
+  watermark); the prompt after the trigger starts with a capital.
+- Sweep info txt lists every checkpoint used; contact-sheet tiles default to 1024 px.
+
+## Previous changes (v1.7.0, November 2026)
 
 - **Docs reorganised.** This README is now the overview; the deep material lives in
   [docs/](#documentation). The full change history moved to [docs/WHATS_NEW.md](docs/WHATS_NEW.md).
