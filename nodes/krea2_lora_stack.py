@@ -132,7 +132,7 @@ class EricKrea2MultiLoRA:
                        "LoRA has word options and none is chosen (click it to pick). Empty = every slot uses its "
                        "usual words."})
         # Appended LAST 2026-10-29 (positional widget values).
-        optional["trigger_join"] = (["comma", "period"], {"default": "comma", "tooltip": "How the trigger words join the prompt (when add_triggers is on). comma: 'trigA, trigB, your prompt' (the behaviour before 2026-10-29). period: each LoRA's words become their own sentence - 'trigA. trigB. Your prompt' - the way many Civitai prompts start; it may stop a trigger being read as text to draw (being tested with the Sweep Plan trigger_joins axis)."})
+        optional["trigger_join"] = (["comma", "period"], {"default": "period", "tooltip": "How the trigger words join the prompt (when add_triggers is on). comma: 'trigA, trigB, your prompt' (the behaviour before 2026-10-29). period: each LoRA's words become their own sentence - 'trigA. trigB. Your prompt' - the way many Civitai prompts start; it may stop a trigger being read as text to draw (being tested with the Sweep Plan trigger_joins axis)."})
         return {"required": {"pipeline": ("KREA2_PIPELINE",)}, "optional": optional}
 
     @classmethod
@@ -159,7 +159,7 @@ class EricKrea2MultiLoRA:
 
     def apply(self, pipeline, ephemeral=True, lora_preset="custom",
               stack_enabled=True, fetch_triggers=True, add_triggers="off",
-              force_refetch=False, prompt="", suggestions=None, word_options="", trigger_join="comma", **kwargs):
+              force_refetch=False, prompt="", suggestions=None, word_options="", trigger_join="period", **kwargs):
         add_triggers = canon_trigger_mode(add_triggers)
         slot_options = self.parse_word_options(word_options)
         if not stack_enabled:

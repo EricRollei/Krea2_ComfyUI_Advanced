@@ -345,6 +345,33 @@ def register_routes():
 
     routes = PromptServer.instance.routes
 
+    @routes.get("/eric_krea2/ckpt_profile")
+    async def _ckpt_profile_get(request):
+        # Checkpoint Profile node (2026-11-18): the resolved profile for a checkpoint name + style
+        from . import _ckpt_profiles as _P
+        q = request.rel_url.query
+        name = _P.checkpoint_name(q.get("checkpoint", ""))
+        return web.json_response(dict(_P.resolve(name, q.get("style", "general")), checkpoint=name))
+
+    @routes.get("/eric_krea2/ckpt_civitai")
+    async def _ckpt_civitai(request):
+        # the fine-tuner's recommended settings from the Civitai page (2026-11-18)
+        import asyncio
+        from . import _ckpt_profiles as _P
+        name = request.rel_url.query.get("checkpoint", "")
+        return web.json_response(await asyncio.to_thread(_P.civitai_recipe, name))
+
+    @routes.post("/eric_krea2/ckpt_profile/save")
+    async def _ckpt_profile_save(request):
+        from . import _ckpt_profiles as _P
+        try:
+            b = await request.json()
+            res = _P.save(_P.checkpoint_name(b.get("checkpoint", "")), b.get("style", "general"),
+                          b.get("fields") or {}, b.get("mu_s1") or None, b.get("mu_refine") or None, b.get("notes"))
+        except Exception as e:
+            res = {"ok": False, "error": f"{type(e).__name__}: {e}"}
+        return web.json_response(res)
+
     @routes.get("/eric_krea2/krea2_checkpoints")
     async def _krea2_checkpoints_route(request):
         # Sweep Checkpoints picker (2026-11-08): the loader's krea2 transformer list.

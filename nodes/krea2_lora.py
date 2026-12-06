@@ -218,7 +218,7 @@ class EricKrea2ApplyLoRA:
                                "merged in. Without a connection the prompt output is just the "
                                "triggers (or empty)."}),
                 # Appended LAST 2026-10-29 (the socket above takes no widget value).
-                "trigger_join": (["comma", "period"], {"default": "comma", "tooltip": "How the trigger words join the prompt (when add_triggers is on). comma: 'trigA, trigB, your prompt' (the behaviour before 2026-10-29). period: each LoRA's words become their own sentence - 'trigA. trigB. Your prompt' - the way many Civitai prompts start; it may stop a trigger being read as text to draw (being tested with the Sweep Plan trigger_joins axis)."}),
+                "trigger_join": (["comma", "period"], {"default": "period", "tooltip": "How the trigger words join the prompt (when add_triggers is on). comma: 'trigA, trigB, your prompt' (the behaviour before 2026-10-29). period: each LoRA's words become their own sentence - 'trigA. trigB. Your prompt' - the way many Civitai prompts start; it may stop a trigger being read as text to draw (being tested with the Sweep Plan trigger_joins axis)."}),
             },
         }
 
@@ -227,7 +227,7 @@ class EricKrea2ApplyLoRA:
                    ephemeral=True, lora_path_override="", enabled=True,
                    apply_lora_preset="custom",
                    fetch_triggers=True, add_triggers="off", force_refetch=False,
-                   prompt="", trigger_join="comma"):
+                   prompt="", trigger_join="period"):
         # Headless / API-run fallback: apply a named preset over the panel values
         # (the JS normally writes these into the visible widgets at edit time).
         if apply_lora_preset and apply_lora_preset != "custom":

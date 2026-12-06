@@ -564,7 +564,7 @@ def run_sweep(plan: dict, *, run_one, resolve_values, settings_string,
         w = csv.writer(f)
         w.writerow(["cell", "file", "gen_time_s"] + swept_cols + lora_col + probe_cols
                    + ["sharp_lap", "sharp_ten", "noise", "splotch", "clip_pct",
-                      "uniqueness", "uniq_ckpt", "s1_reused", "negpip", "error"])
+                      "uniqueness", "uniq_ckpt", "s1_reused", "negpip", "profile", "error"])
         for r in results:
             m = r.get("metrics") or {}
             w.writerow([r["index"], r.get("file", ""), r.get("time_s", "")]
@@ -577,7 +577,7 @@ def run_sweep(plan: dict, *, run_one, resolve_values, settings_string,
                           round(m.get("flat_chroma_var", 0)) if m else "",
                           round(100 * m.get("clip_fraction", 0), 2) if m else "",
                           m.get("uniqueness", ""), m.get("uniq_ckpt", ""),
-                          r.get("s1_reused", ""), r.get("negpip", ""), r.get("error", "")])
+                          r.get("s1_reused", ""), r.get("negpip", ""), r.get("profile", ""), r.get("error", "")])
     # sweep_info.txt + sweep_review.xlsx (2026-10-15); never fails the sweep
     try:
         try:

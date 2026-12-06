@@ -45,6 +45,18 @@ THUMB_PX = 160
 LONG_TEXT = 60          # characters: a swept column with longer values gets a wide, wrapped column
 
 
+def _checkpoint_lines(manifest, plan):
+    """'Checkpoint' line(s) of the sweep info (2026-11-19): every checkpoint of a checkpoint sweep, one per line."""
+    names = list((plan or {}).get("checkpoints") or [])
+    if not names:
+        return [f"Checkpoint    {manifest.get('checkpoint', '')}"]
+    import os as _os
+    short = [_os.path.splitext(_os.path.basename(str(n).replace("\\", "/")))[0] for n in names]
+    out = [f"Checkpoints   {len(names)}:"]
+    out += [f"              {i}. {s}   ({n})" for i, (s, n) in enumerate(zip(short, names), 1)]
+    return out
+
+
 def _load(sweep_dir, manifest=None):
     if manifest is not None:
         return manifest
@@ -133,7 +145,7 @@ def info_text(manifest):
         f"Preset notes  {(about.get('preset_notes') or '-').strip()}",
         f"Run notes     {(about.get('run_notes') or '-').strip()}",
         "",
-        f"Checkpoint    {manifest.get('checkpoint', '')}",
+    ] + _checkpoint_lines(manifest, plan) + [
         f"Created       {manifest.get('created', '')}   (took {_duration(manifest.get('total_s'))})",
         f"Cells         {ok}/{manifest.get('n_planned', len(cells))} rendered"
         + ("   INCOMPLETE (interrupted)" if manifest.get("incomplete") else ""),
@@ -143,8 +155,9 @@ def info_text(manifest):
         f"LoRA          " + (f"{lora.get('mode', '')}, triggers {lora.get('triggers', '')}"
                              + (", panel stack kept" if lora.get("keep_panel_stack") else "") if lora else "none"),
         f"What varies   {', '.join(_swept_keys(cells)) or '-'}",
-    ] + (["Random LoRAs  " + "\n              ".join(str(about["random_loras"]).splitlines())]
+    ] + (["", "Random LoRAs  " + "\n              ".join(str(about["random_loras"]).splitlines())]
          if about.get("random_loras") else []) + [
+        "",
         f"Files         contact_sheet.png, {_sf.names_for(manifest)['manifest']} (everything), "
         f"{_sf.names_for(manifest)['summary']}, {_sf.names_for(manifest)['review']},",
         "              cell_*.png (each PNG carries its own full recipe)",

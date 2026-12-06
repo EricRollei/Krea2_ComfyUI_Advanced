@@ -1,0 +1,9 @@
+{
+  "Krea2\\example-folder\\your-checkpoint.safetensors": {
+    "general": {"s1_sampler": "lcm_hybrid2", "s1_schedule": "beta57", "s1_steps": 12,
+                "mu_s1": {"2": 1.45, "3": 1.7, "4": 2.1}},
+    "realistic": {"mu_s1": {"2": 1.55, "3": 1.65, "5": 2.25}, "mu_refine": {"4.5": 2.1}},
+    "illustration": {"s1_eta": 0.0},
+    "notes": "example - replace with your own checkpoint names (as the loader dropdown shows them)"
+  }
+}

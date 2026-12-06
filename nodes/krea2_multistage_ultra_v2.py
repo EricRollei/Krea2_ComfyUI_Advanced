@@ -145,6 +145,20 @@ class EricKrea2MultistageUltraV2(EricKrea2MultistageUltra):
                     applied += 1
             print(f"[EricKrea2-MS] ultra_preset '{preset}': applied {applied} field(s).")
 
+        # 1b) Checkpoint profile (2026-11-18): the loaded checkpoint's stored settings over the panel. A sweep applies
+        #     it per cell instead (in _run_sweep), so swept fields win and each checkpoint gets its own.
+        _prof = {}
+        if kwargs.get("sweep") is None:
+            from .. import _ckpt_profiles
+            _prof = _ckpt_profiles.apply(kwargs, self.ultra_setting_keys())
+            _spf = kwargs.pop("sigma_profile", None)
+            if _spf:
+                try:
+                    from .krea2_sigmas import EricKrea2Sigmas
+                    kwargs["sigmas"] = EricKrea2Sigmas().build(sigmas_preset=str(_spf))[0]
+                except Exception as _e:              # noqa: BLE001 - the panel schedule runs instead
+                    print(f"[EricKrea2-Profile] sigma curve '{_spf}' not applied: {_e}")
+
         # 2) Build the settings string from the (possibly overridden) values,
         #    BEFORE the base pops cond_* out of kwargs.
         settings = self.serialize_settings(kwargs)
@@ -177,12 +191,21 @@ class EricKrea2MultistageUltraV2(EricKrea2MultistageUltra):
                 from .. import _settings
                 settings = _settings.merge(settings, _settings.wrap("guidance", _gsec))
 
+        if _prof:
+            from .. import _settings
+            settings = _settings.merge(settings, _settings.wrap("profile", {k: v for k, v in _prof.items()}))
+
         # 3) Sweep branch (2026-07-24): if a plan is wired, execute every combo
         #    inside THIS queue item. Otherwise run the single inherited engine
         #    pass exactly as before.
         sweep = kwargs.pop("sweep", None)
         if sweep is None:
-            result = super().generate(**kwargs)
+            from . import krea2_multistage_ultra as _ultra_mod
+            _ultra_mod._ACTIVE_MU_TABLES = (_prof or {}).get("tables")
+            try:
+                result = super().generate(**kwargs)
+            finally:
+                _ultra_mod._ACTIVE_MU_TABLES = None
             if not isinstance(result, tuple):
                 result = (result,)
             import torch
@@ -517,7 +540,7 @@ class EricKrea2MultistageUltraV2(EricKrea2MultistageUltra):
                             cur = str(ck.get("prompt", "") or "")
                             merged = merge_triggers_into_prompt(
                                 cur, trigs, "prepend" if trig_mode in ("catalog", "recipe", "full") else trig_mode,
-                                pipe=(ck.get("krea2_pipeline") or {}).get("pipeline"), join=str(tjoin or "comma"))
+                                pipe=(ck.get("krea2_pipeline") or {}).get("pipeline"), join=str(tjoin or "period"))
                             if tjoin:
                                 cell_ctx["sweep_trigger_join"] = tjoin
                             if merged != cur:
@@ -676,9 +699,16 @@ class EricKrea2MultistageUltraV2(EricKrea2MultistageUltra):
             if "checkpoint" in overrides:
                 _switch_checkpoint(overrides["checkpoint"])
             ck = dict(kwargs)
+            # checkpoint profile per cell (2026-11-18): its fields over the panel, the cell's own overrides over both
+            from .. import _ckpt_profiles
+            from . import krea2_multistage_ultra as _ultra_mod
+            _cell_prof = _ckpt_profiles.apply(ck, self.ultra_setting_keys(), locked=set(overrides))
+            _ultra_mod._ACTIVE_MU_TABLES = (_cell_prof or {}).get("tables")
             ck.update(overrides)
             ck.pop("checkpoint", None)
             ck = _apply_v2_keys(ck, overrides)
+            if _cell_prof:                      # after _apply_v2_keys, which starts the cell record afresh
+                cell_ctx["profile"] = _cell_prof
             reused = False
             if (s1_cache["lat"] is not None and reuse_ok_base
                     and _s1_invariant(overrides)):
@@ -701,6 +731,10 @@ class EricKrea2MultistageUltraV2(EricKrea2MultistageUltra):
                 extra["words"] = ", ".join(str(t) for t in cell_ctx["sweep_triggers"])
             if cell_ctx.get("sweep_word_conflicts"):
                 extra["word_conflicts"] = "; ".join(cell_ctx["sweep_word_conflicts"])
+            _ultra_mod._ACTIVE_MU_TABLES = None
+            if _cell_prof:
+                extra["profile"] = (f"{_cell_prof.get('style')}: " + ", ".join(_cell_prof.get("applied") or [])
+                                    if _cell_prof.get("found") else "no profile")
             try:                                   # NegPiP record for this cell (2026-11-11)
                 from .. import _edit_text as _et
                 _npi = _et.take_negpip_info()

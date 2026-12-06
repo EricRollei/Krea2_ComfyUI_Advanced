@@ -83,12 +83,15 @@ def fit_body(body, budget, count):
     return _cut_end(body, budget, count)
 
 
-def join_triggers(body, tail, mode, join="comma"):
+def join_triggers(body, tail, mode, join="period"):
     body = (body or "").strip()
     if not body:
         return tail
     if str(join).lower() == "period":          # 2026-10-29: the tail is already sentences ("trigA. trigB.")
         if mode == "prepend":
+            # 2026-11-20: after "trigger." the prompt starts a new sentence - capitalise its first letter
+            if body[:1].islower():
+                body = body[0].upper() + body[1:]
             return f"{tail} {body}"
         body = body.rstrip(",;:").rstrip()
         return f"{body} {tail}" if body[-1:] in ".!?" else f"{body}. {tail}"
@@ -98,7 +101,7 @@ def join_triggers(body, tail, mode, join="comma"):
     return f"{body} {tail}" if body[-1:] in ".!?" else f"{body}, {tail}"
 
 
-def merge_within_budget(prompt, tail, mode, pipe, log_prefix="[EricKrea2-Triggers]", join="comma"):
+def merge_within_budget(prompt, tail, mode, pipe, log_prefix="[EricKrea2-Triggers]", join="period"):
     """Merge `tail` (trigger words) into `prompt` (prepend/append) so the result fits Krea 2's
     prompt budget, shortening the prompt body - never the triggers. Falls back to a plain merge
     when no tokenizer is available."""

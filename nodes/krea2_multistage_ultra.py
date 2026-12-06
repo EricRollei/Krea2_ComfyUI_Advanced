@@ -47,6 +47,9 @@ from .. import _telemetry
 from .. import _traj_probe
 
 _VAE_SCALE_FACTOR = 8  # AutoencoderKLQwenImage is f8
+# Checkpoint profiles (2026-11-18): measured mu tables of the loaded checkpoint, set by Ultra V2 around one
+# generate() call ({'s1': {mp: mu}, 'refine': {mp: mu}}); _compute_mu looks them up per stage. None = no profile.
+_ACTIVE_MU_TABLES = None
 _SCHEDULES = ["linear", "balanced", "karras", "beta57", "beta", "bong_tangent",
               "exponential", "linear_quadratic", "simple"]
 _SAMPLERS = ["euler", "res_2m", "res_2s", "deis_3m", "abnorsett_3m", "abnorsett_4m",
@@ -256,6 +259,16 @@ def _compute_mu(seq_len: int, scheduler, is_distilled: bool, policy=None, stage=
     m = (max_shift - base_shift) / (max_seq - base_seq)
     if is_distilled:
         mu_map = {}
+        tables = (policy or {}).get("tables") if isinstance(policy, dict) else None
+        if tables:                                     # checkpoint profile: measured values by size (2026-11-18)
+            table = tables.get("s1" if (stage or "s1") == "s1" else "refine") or {}
+            if table:
+                from .. import _ckpt_profiles
+                mp = seq_len * 256 / 1e6
+                mu = _ckpt_profiles.mu_at(table, mp)
+                if mu is not None:
+                    print(f"[EricKrea2-MS] checkpoint profile mu ({stage or 's1'}): {mp:.2f} MP -> mu {mu:.3f}")
+                    return float(mu)
         if isinstance(policy, dict):
             mode = str(policy.get("mode", "fixed") or "fixed").lower()
             mu_map = policy.get("mu") or {}
@@ -1369,7 +1382,8 @@ class EricKrea2MultistageUltra:
         # visible in the console (a silent 'fixed' hid the pre-GUI env-var hook).
         shift_policy = {"mode": str(distilled_shift or "resolution").lower(),
                        "mu": {"s1": float(shift_mu_s1), "s2": float(shift_mu_s2),
-                              "s3": float(shift_mu_s3)}}
+                              "s3": float(shift_mu_s3)},
+                        "tables": _ACTIVE_MU_TABLES}
         if is_distilled:
             _sp = shift_policy["mode"]
             if _sp == "manual":

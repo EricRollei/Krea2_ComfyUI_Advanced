@@ -26,7 +26,7 @@ class EricKrea2SweepSheets:
                 "ratings": (["none", "stars", "stars + notes"], {"default": "none",
                     "tooltip": "Print your star ratings (and notes) from the catalog's Sweeps page under each "
                                "image."}),
-                "tile_px": ("INT", {"default": 768, "min": 256, "max": 2048, "step": 64,
+                "tile_px": ("INT", {"default": 1024, "min": 256, "max": 2048, "step": 64,
                     "tooltip": "Long side of each image in a strip. 768 lets people pixel-peep."}),
                 "max_px": ("INT", {"default": 6000, "min": 1024, "max": 16000, "step": 100,
                     "tooltip": "No strip grows wider or taller than this; extra images wrap to new rows, "
@@ -41,7 +41,7 @@ class EricKrea2SweepSheets:
     CATEGORY = "Eric/Krea2"
 
     def make(self, sweep, mode="strips", background="black", group_by="auto", ratings="none",
-             tile_px=768, max_px=6000):
+             tile_px=1024, max_px=6000):
         from .._sweep_sheets import make_sheets
         path = str(sweep or "").strip().strip('"')
         if not path:

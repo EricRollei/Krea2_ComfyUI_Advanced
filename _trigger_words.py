@@ -303,7 +303,7 @@ def get_trigger_words(lora_path: str, force: bool = False) -> list:
     return list(get_trigger_info(lora_path, force=force).get("trigger_words", []))
 
 
-def merge_triggers_into_prompt(prompt: str, triggers: list, mode: str, pipe=None, join: str = "comma") -> str:
+def merge_triggers_into_prompt(prompt: str, triggers: list, mode: str, pipe=None, join: str = "period") -> str:
     """Combine trigger words with a prompt. ``mode``: off|prepend|append.
     Triggers already present in the prompt (case-insensitive) are not added
     twice; returns the prompt unchanged for mode 'off' or no triggers.

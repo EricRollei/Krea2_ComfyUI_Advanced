@@ -85,3 +85,8 @@ _web_off/
 
 # local test inputs (contain private prompts)
 /sweep_tests/
+/checkpoint_profiles.json
+/_ckpt_civitai_cache.json
+
+# Trigger-word cache (built from the user's own LoRA files; rebuilt automatically when missing)
+/data/lora_triggers.json

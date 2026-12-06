@@ -1279,6 +1279,12 @@ class EricKrea2SweepToPreset:
                     "Free-text tag stored with the preset, e.g. 'fast', 'quality'."}),
                 "append_checkpoint": ("BOOLEAN", {"default": True, "tooltip":
                     "Append ' [checkpoint]' to the preset name - keeps presets per-fine-tune."}),
+                # appended (2026-11-18): promote into the checkpoint's PROFILE instead of an ultra preset
+                "target": (["ultra preset", "checkpoint profile"], {"default": "ultra preset", "tooltip":
+                    "checkpoint profile: merge the cell's swept settings into the profile of the checkpoint the cell "
+                    "ran on (style below), and ADD its shift mu as a measured point at the cell's image size - "
+                    "promote the best cell of each size from a mu sweep to build the mu table."}),
+                "profile_style": (["general", "realistic", "illustration"], {"default": "general"}),
             },
         }
 
@@ -1289,7 +1295,7 @@ class EricKrea2SweepToPreset:
     OUTPUT_NODE = True
 
     def save(self, manifest_path, cell_index, preset_name, save_scope="swept_only",
-             objective="", append_checkpoint=True):
+             objective="", append_checkpoint=True, target="ultra preset", profile_style="general"):
         if not str(manifest_path).strip():
             raise ValueError("SweepToPreset: manifest_path is empty")
         from .._sweep_files import manifest_path as _find_manifest
@@ -1302,6 +1308,8 @@ class EricKrea2SweepToPreset:
         if "error" in cell:
             raise ValueError(f"SweepToPreset: cell #{cell_index} failed ({cell['error']}) - "
                              f"nothing to promote")
+        if target == "checkpoint profile":
+            return (_promote_to_profile(manifest_path, man, cell, int(cell_index), profile_style, objective),)
         fields = dict(cell["overrides"] if save_scope == "swept_only"
                       else cell.get("resolved", {}))
         fields.pop("seed", None)
@@ -1337,6 +1345,52 @@ class EricKrea2SweepToPreset:
         print(f"[EricKrea2-Sweep] {status}")
         return (status,)
 
+
+
+def _promote_to_profile(manifest_path, man, cell, cell_index, style, objective):
+    """Sweep cell -> checkpoint profile (2026-11-18). Fields: the cell's swept settings (not prompt / LoRA / seed /
+    size). mu: when the cell ran a manual shift, its mu is added as a measured point at the size of the stage it
+    applies to (Stage 1: the cell's image when there was no upscale, else s1_megapixels; a refine stage: the cell's
+    image when that stage was the last)."""
+    from .. import _ckpt_profiles as P
+    from PIL import Image
+    folder = os.path.dirname(manifest_path)
+    png = os.path.join(folder, cell.get("file") or "")
+    chunk = {}
+    try:
+        with Image.open(png) as im:
+            size_mp = im.size[0] * im.size[1] / 1e6
+            chunk = json.loads(im.info.get("krea2_settings") or "{}")
+    except Exception:
+        size_mp = None
+    over, res = cell.get("overrides") or {}, cell.get("resolved") or {}
+    name = P.checkpoint_name(str(over.get("checkpoint") or (chunk.get("loader") or {}).get("transformer_path") or ""))
+    if not name:
+        raise ValueError("SweepToPreset: the cell does not record which checkpoint it ran on")
+    fields = {k: v for k, v in over.items() if k not in P.NOT_PROFILE_KEYS and not str(k).startswith("_")}
+    mu_s1 = mu_ref = None
+    if str(res.get("distilled_shift") or over.get("distilled_shift") or "") == "manual":
+        up2, up3 = float(res.get("upscale_to_stage2") or 0), float(res.get("upscale_to_stage3") or 0)
+        if "shift_mu_s1" in over or "shift_mu_s1" in res:
+            mp = size_mp if (up2 == 0 and size_mp) else float(res.get("s1_megapixels") or 0) or None
+            if mp:
+                mu_s1 = (mp, float(over.get("shift_mu_s1", res.get("shift_mu_s1"))))
+        if "shift_mu_s2" in over and up2 and up3 == 0 and size_mp:
+            mu_ref = (size_mp, float(over["shift_mu_s2"]))
+    if not fields and not mu_s1 and not mu_ref:
+        raise ValueError(f"SweepToPreset: cell #{cell_index} has nothing for a profile (its swept fields are "
+                         f"prompt / LoRA / seed / size only, and no manual shift mu)")
+    note = (f"promoted from sweep {man.get('sweep_id', '')} cell {cell_index}"
+            + (f" ({objective})" if objective else ""))
+    r = P.add_to_profile(name, style, fields, mu_s1, mu_ref, note)
+    parts = [f"{k}={v}" for k, v in fields.items()]
+    if mu_s1:
+        parts.append(f"mu_s1 {mu_s1[0]:.2f}MP -> {mu_s1[1]:g}")
+    if mu_ref:
+        parts.append(f"mu_refine {mu_ref[0]:.2f}MP -> {mu_ref[1]:g}")
+    status = f"profile '{P.checkpoint_name(name)}' ({style}) updated: " + ", ".join(parts)
+    print(f"[EricKrea2-Sweep] {status}")
+    return status if r.get("ok") else f"not saved: {r.get('error')}"
 
 
 class EricKrea2SweepAutoPick:

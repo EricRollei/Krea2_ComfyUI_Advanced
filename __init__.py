@@ -72,6 +72,12 @@ try:  # checkpoint picker for sweeps (2026-11-08)
 except Exception as e:  # pragma: no cover
     print(f"[Eric_Krea2] Sweep Checkpoints node not loaded: {e}")
 
+try:  # checkpoint profiles (2026-11-18)
+    from .nodes import krea2_checkpoint_profile
+    _MODULES.append(krea2_checkpoint_profile)
+except Exception as e:  # pragma: no cover
+    print(f"[Eric_Krea2] Checkpoint Profile node not loaded: {e}")
+
 for _m in _MODULES:
     NODE_CLASS_MAPPINGS.update(getattr(_m, "NODE_CLASS_MAPPINGS", {}))
     NODE_DISPLAY_NAME_MAPPINGS.update(getattr(_m, "NODE_DISPLAY_NAME_MAPPINGS", {}))

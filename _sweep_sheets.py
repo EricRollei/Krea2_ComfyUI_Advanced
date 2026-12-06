@@ -5,7 +5,7 @@ Share sheets for a finished sweep (2026-10-16): pictures to post (Civitai, Reddi
 
     strips   one picture per prompt (or per value of another axis): the prompt and the settings every image shares
              at the top, each image with its LoRAs underneath - short model name, weight, creator, Civitai model id.
-             Images at `tile_px` (768 by default) so people can pixel-peep; a strip wraps into more rows instead of
+             Images at `tile_px` (1024 by default; 768 before 2026-11-19) so people can pixel-peep; a strip wraps into more rows instead of
              growing past `max_px` (6000 px, e.g. LinkedIn's limit) and splits into parts if it would grow taller.
     singles  every cell at full size on a border: checkpoint / sampler / schedule / steps / seed on top, the LoRAs
              (name, weight, creator, model id) at the bottom. No prompt, so the picture stays a picture.
@@ -15,7 +15,7 @@ Catalog (names, creators, Civitai ids; your stars / notes from the Sweeps page w
 works on any finished sweep, again and again, with other settings. Self-contained on purpose (PIL, json, sqlite3
 only): the LoRA Catalog's Sweeps page loads this file directly.
 
-    make_sheets(sweep_dir, mode="strips", background="black", group_by="auto", tile_px=768, max_px=6000,
+    make_sheets(sweep_dir, mode="strips", background="black", group_by="auto", tile_px=1024, max_px=6000,
                 ratings="none", catalog=None) -> {"ok", "files", "notes"}
 """
 
@@ -301,7 +301,7 @@ def _grid(n: int, tile_w: int, gap: int, margin: int, max_px: int) -> Tuple[int,
 
 
 def make_sheets(sweep_dir: str, mode: str = "strips", background: str = "black", group_by: str = "auto",
-                tile_px: int = 768, max_px: int = 6000, ratings: str = "none", catalog: Optional[str] = None,
+                tile_px: int = 1024, max_px: int = 6000, ratings: str = "none", catalog: Optional[str] = None,
                 log=print) -> Dict[str, Any]:
     from PIL import Image, ImageDraw
     if mode not in ("strips", "singles", "both", "strips + singles"):
